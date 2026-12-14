@@ -1,180 +1,87 @@
-# DD Windows 一键安装脚本
+# DD Windows
 
-精简版 DD Windows 重装脚本，适合需要快速把 VPS 重装为常用 Windows 镜像的场景。
+把 Linux VPS 通过 DD 重装为 Windows（调用 InstallNET.sh）。重装会清除整个系统盘。
 
-## 安装前提组件
+## 准备
 
-建议先进入 `screen`，避免 SSH 断开导致操作中断。
-
-### Debian / Ubuntu
+安装依赖，并在 `screen` 中运行，避免 SSH 断开导致中断：
 
 ```bash
+# Debian / Ubuntu
 apt-get install -y xz-utils openssl gawk file wget screen && screen -S os
-```
 
-### RedHat / CentOS
-
-```bash
+# RedHat / CentOS
 yum install -y xz openssl gawk file glibc-common wget screen && screen -S os
 ```
 
-## 异常处理
+依赖安装失败时，先刷新软件源缓存：Debian / Ubuntu 执行 `apt-get update`，RedHat / CentOS 执行 `yum makecache`。
 
-如果依赖安装或下载出现异常，可以先刷新软件源缓存。
+## 运行
 
-### RedHat / CentOS
-
-```bash
-yum makecache && yum update -y
-```
-
-### Debian / Ubuntu
+以 root 执行：
 
 ```bash
-apt update -y && apt dist-upgrade -y
+wget -O dd-windows.sh https://raw.githubusercontent.com/Xrotor-dev/dd-windows/main/dd-windows.sh && bash dd-windows.sh
 ```
 
-## 使用方法
+系统 CA 证书过旧、下载报证书错误时：
 
 ```bash
-wget -O dd-windows.sh https://raw.githubusercontent.com/ImXcopter/dd-windows/main/dd-windows.sh && chmod +x dd-windows.sh && bash dd-windows.sh
+wget --no-check-certificate -O dd-windows.sh https://raw.githubusercontent.com/Xrotor-dev/dd-windows/main/dd-windows.sh && bash dd-windows.sh
 ```
 
-如果 VPS 的 CA 证书环境过旧，可以使用：
+脚本依次询问网络与镜像，显示配置摘要（含默认密码），输入 `y` 确认后才下载 InstallNET.sh 并开始重装。
 
-```bash
-wget --no-check-certificate -O dd-windows.sh https://raw.githubusercontent.com/ImXcopter/dd-windows/main/dd-windows.sh && chmod +x dd-windows.sh && bash dd-windows.sh
-```
+## 网络
 
-## 网络模式
+- 当前系统使用静态 IP 时（可识别 Debian / Ubuntu / CentOS / AlmaLinux 的网络配置），自动沿用静态 IP
+- 否则询问是否使用 DHCP；选择不使用时，脚本检测当前的 IP、网关、子网掩码供确认，也可手动输入
+- 网络配置错误会导致重装后无法联网，请仔细核对
 
-脚本启动后会先询问是否使用 DHCP 自动配置网络：
+## 镜像
+
+| 编号 | 系统 | 文件名 | 默认密码 |
+|------|------|--------|----------|
+| 1 | Windows Server 2022 [X64-Legacy-cxthhhhh] | `cxthhhhh.com_Windows_Server_2022_DataCenter_CN_v2.12.vhd.gz` | `cxthhhhh.com` |
+| 2 | Windows Server 2022 [X64-UEFI-cxthhhhh] | `cxthhhhh.com_Windows_Server_2022_DataCenter_CN_v2.12_UEFI.vhd.gz` | `cxthhhhh.com` |
+| 3 | Windows 10 LTSC [X64-Legacy-teddysun] | `Teddysun.com_Windows10_LTSC_CN.xz` | `Teddysun.com` |
+| 4 | Windows 10 LTSC [X64-UEFI-teddysun] | `Teddysun.com_Windows10_LTSC_CN_UEFI.xz` | `Teddysun.com` |
+| 5 | Windows 10 LTSC Lite [X64-Legacy-nat.ee] | `nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN.vhd.gz` | `nat.ee` |
+| 6 | Windows 10 LTSC Lite [X64-Legacy-aliyun-nat.ee] | `nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN_aliyun.vhd.gz` | `nat.ee` |
+| 7 | Windows 10 LTSC Lite [X64-UEFI-nat.ee] | `nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN_UEFI.vhd.gz` | `nat.ee` |
+| 8 | Windows Server 2022 Lite [X64-Legacy-nat.ee] | `nat.ee_Windows_Server_2022_DataCenter_x64_CN.vhd.gz` | `nat.ee` |
+| 9 | Windows Server 2022 Lite [X64-UEFI-nat.ee] | `nat.ee_Windows_Server_2022_DataCenter_x64_CN_UEFI.vhd.gz` | `nat.ee` |
+| 99 | 自定义镜像 | 输入完整 URL | 由镜像决定 |
+
+脚本只保存文件名，镜像需放在自己的下载地址。选择 1～9 后输入镜像目录前缀，脚本把文件名拼接在后面：
 
 ```text
-是否使用 DHCP 自动配置网络？[Y/n]:
+? 镜像目录前缀（例如 https://your-domain.example/folder_name/）: https://your-domain.example/folder_name/
+→ https://your-domain.example/folder_name/Teddysun.com_Windows10_LTSC_CN.xz
 ```
 
-输入 `Y` 表示重装后的系统使用 DHCP 自动获取 IP。
+- 前缀须以 `http://` 或 `https://` 开头，可以只填域名；末尾的 `/` 自动补齐，文件名中的空格自动转为 `%20`
+- 只检查所选的那个文件能否访问，只需上传要安装的镜像
+- 运行前设置 `IMAGE_PREFIX` 可跳过询问：`IMAGE_PREFIX=https://your-domain.example/folder_name/ bash dd-windows.sh`
 
-输入 `N` 表示使用静态网络配置。脚本会尝试自动检测当前 VPS 的 IP、网关和掩码，并要求确认；如果检测不正确，可以手动输入正确的网络信息。
-
-DD 重装后能否联网，很大程度取决于这里的网络配置是否正确。
-
-## 镜像 URL 前缀
-
-为了避免把真实镜像目录公开在 GitHub，脚本里只保留镜像文件名，不写死完整下载地址。
-
-选择内置系统编号后，脚本会要求输入这个镜像文件所在的 URL 前缀：
-
-```text
-请输入镜像目录前缀（将自动拼接：文件名，例如 https://your-domain.example/folder_name/）
-> https://your-domain.example/folder_name/
-```
-
-你可以输入域名根路径，也可以输入带目录的路径，例如：
-
-```text
-https://your-domain.example/
-https://your-domain.example/folder_name/
-```
-
-脚本会把你选择的编号对应文件名拼接到前缀后：
-
-```text
-https://your-domain.example/cxthhhhh.com_Windows_Server_2022_DataCenter_CN_v2.12.vhd.gz
-https://your-domain.example/folder_name/Teddysun.com_Windows10_LTSC_CN.xz
-https://your-domain.example/folder_name/nat.ee_Windows%2010_Enterprise_LTSC_2021_x64_CN_UEFI.vhd.gz
-```
-
-规则：
-
-- 必须以 `http://` 或 `https://` 开头
-- 末尾没有 `/` 会自动补齐
-- 可以只填域名根路径，例如 `https://your-domain.example`
-- 选择系统编号后，脚本才会询问这个镜像的 URL 前缀
-- 脚本只会检查你最终选择的那个镜像文件是否存在
-- 如果该文件无法访问，会提示错误并停止安装；不要求其它未选择的镜像也存在
-- 文件名里的空格会在下载 URL 中自动按 `%20` 处理
-
-## 系统选择
-
-```text
-1  Windows Server 2022 [X64-Legacy-cxthhhhh]
-2  Windows Server 2022 [X64-UEFI-cxthhhhh]
-3  Windows 10 LTSC [X64-Legacy-teddysun]
-4  Windows 10 LTSC [X64-UEFI-teddysun]
-5  Windows 10 LTSC Lite [X64-Legacy-nat.ee]
-6  Windows 10 LTSC Lite [X64-Legacy-aliyun-nat.ee]
-7  Windows 10 LTSC Lite [X64-UEFI-nat.ee]
-8  Windows Server 2022 Lite [X64-Legacy-nat.ee]
-9  Windows Server 2022 Lite [X64-UEFI-nat.ee]
-99 自定义镜像
-0 退出
-```
-
-选择系统后，脚本会显示对应默认密码，确认后开始调用 `InstallNET.sh` 执行 DD。
-
-## 系统密码列表
-
-| 序号 | 系统名称 | 默认密码 |
-| --- | --- | --- |
-| 1 | Windows Server 2022 | `cxthhhhh.com` |
-| 2 | Windows Server 2022 UEFI | `cxthhhhh.com` |
-| 3 | Windows 10 LTSC | `Teddysun.com` |
-| 4 | Windows 10 LTSC UEFI | `Teddysun.com` |
-| 5 | Windows 10 LTSC Lite | `nat.ee` |
-| 6 | Windows 10 LTSC Lite 阿里云专用 | `nat.ee` |
-| 7 | Windows 10 LTSC Lite UEFI | `nat.ee` |
-| 8 | Windows Server 2022 Lite | `nat.ee` |
-| 9 | Windows Server 2022 Lite UEFI | `nat.ee` |
-| 99 | 自定义镜像 | 由镜像本身决定 |
-
-## 内置文件名列表
-
-如果你只准备安装某一个系统，只需要上传对应的那一个文件。下面是菜单编号对应的内置文件名：
-
-```text
-1  cxthhhhh.com_Windows_Server_2022_DataCenter_CN_v2.12.vhd.gz
-2  cxthhhhh.com_Windows_Server_2022_DataCenter_CN_v2.12_UEFI.vhd.gz
-3  Teddysun.com_Windows10_LTSC_CN.xz
-4  Teddysun.com_Windows10_LTSC_CN_UEFI.xz
-5  nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN.vhd.gz
-6  nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN_aliyun.vhd.gz
-7  nat.ee_Windows 10_Enterprise_LTSC_2021_x64_CN_UEFI.vhd.gz
-8  nat.ee_Windows_Server_2022_DataCenter_x64_CN.vhd.gz
-9  nat.ee_Windows_Server_2022_DataCenter_x64_CN_UEFI.vhd.gz
-```
-
-## 自定义镜像
-
-选择 `99 自定义镜像` 时，可以直接输入完整镜像 URL，不使用上面的固定文件名列表。
-
-适合你临时测试其他 DD 镜像，或者不想使用内置 9 个文件名的情况。
+标签说明：`Legacy` 为传统 BIOS 启动，`UEFI` 为 UEFI 启动（UEFI 机器选带 `UEFI` 的镜像）；`aliyun` 为阿里云专用；`cxthhhhh`、`teddysun`、`nat.ee` 为镜像来源。
 
 ## 注意事项
 
-- DD 重装会覆盖当前系统磁盘，运行前请备份重要数据。
-- 建议确认 VPS 控制台可用，避免网络配置错误后无法恢复。
-- `[X64-Legacy-cxthhhhh]` 表示 AMD64 位、传统 BIOS 启动、cxthhhhh 定制镜像；其它标签同理。
-- `UEFI` 表示支持 UEFI 启动，UEFI 机器请选择带 `UEFI` 的镜像。
-- `aliyun` 表示阿里云专用镜像；阿里云因特殊驱动，DD 安装 Windows 建议优先选择阿里云专用版，当前编号为 `6`。
-- `cxthhhhh`、`teddysun`、`nat.ee` 为镜像来源代称。
-- 系统默认密码会在选择相应序号后提示，请注意记录。
-- Google Cloud 原版系统基础上 DD 时，可能自动获取到 `255.255.255.255` 这样的错误子网掩码；如遇到这种情况，请手动改成正确值，例如 `255.255.255.0`，否则安装完成后主机可能离线。
-- netcup 的 VPS 建议选择镜像编号 `8`。
-- Oracle Cloud（甲骨文云）建议选择支持 `UEFI` 的镜像；基础系统优先选择 Ubuntu，原系统是 CentOS 时可能无法成功。
-- 脚本和镜像来源请自行审查，公开脚本不保证第三方镜像安全性和版权状态。
+- 运行前备份数据，并确认服务商控制台（VNC）可用
+- 阿里云优先选择编号 `6`（阿里云专用驱动）；netcup 建议选择编号 `8`
+- Oracle Cloud 选择 `UEFI` 镜像，原系统建议为 Ubuntu（CentOS 可能失败）
+- Google Cloud 上检测到的子网掩码可能是 `255.255.255.255`，请改为正确值（例如 `255.255.255.0`），否则重装后可能无法联网
+- 镜像来自第三方，请自行评估安全性与授权
 
-## 报错处理
+## 常见问题
 
-如果出现类似 `Error! grub.cfg` 的问题，可以尝试：
+**`Error! grub.cfg`**：执行下面的命令后重新运行脚本：
 
 ```bash
-mkdir /boot/grub2 && grub-mkconfig -o /boot/grub2/grub.cfg
+mkdir -p /boot/grub2 && grub-mkconfig -o /boot/grub2/grub.cfg
 ```
 
-然后重新执行脚本。
+## 致谢
 
-## 特别感谢
-
-感谢 MoeClub、Vicer、cxt、hiCasper、Minijer 等前辈脚本和思路。本项目只是按个人使用场景做了精简、重排和交互优化。
+感谢 MoeClub、Vicer、cxt、hiCasper、Minijer 等前辈的脚本与思路。
