@@ -367,10 +367,13 @@ collect_image() {
   step "系统镜像"
   hint "本机启动模式为 ${BOOT_MODE}，请选择名称中带有 ${BOOT_MODE} 的镜像："
   for entry in "${IMAGES[@]}"; do
-    IFS='|' read -r num name _ _ <<<"$entry"
+    IFS='|' read -r num name file pass <<<"$entry"
     printf '    %2s) %s\n' "$num" "$name"
+    printf '        文件名：%s\n' "$file"
+    printf '        默认密码：%s\n' "$pass"
   done
   echo "    99) 自定义镜像"
+  echo "        填写镜像的完整 URL"
   echo "     0) 退出"
   while true; do
     ask "请选择" "" choice
