@@ -4,8 +4,8 @@
 
 ## 准备
 
-- 支持系统（重装前）：Debian 12 / 13，Ubuntu 22.04 / 24.04 / 26.04，AlmaLinux 9 / 10，其他系统无法运行
-- 仅支持 x86_64
+- 支持系统（重装前）：Debian 12 / 13，Ubuntu 22.04 / 24.04 / 26.04，AlmaLinux 9 / 10
+- 架构：x86_64
 - 备份数据，并确认服务商控制台（VNC）可用
 - 将要安装的镜像上传到自己的下载地址（见[镜像](#镜像)）
 - 建议在 `tmux` 或 `screen` 中运行，防止 SSH 断线中断重装
@@ -26,7 +26,7 @@ curl -fsSL -o dd-windows.sh https://raw.githubusercontent.com/Xrotor-dev/dd-wind
 
 脚本依次询问网络与镜像，显示配置摘要（含默认密码）。输入 `y` 确认后：
 
-1. 安装缺少的依赖（不升级系统）
+1. 安装缺少的依赖
 2. 检查 GRUB 配置；AlmaLinux 会关闭 BLS 并重新生成 `grub.cfg`，供 InstallNET.sh 读取
 3. 下载 InstallNET.sh，HTTPS 证书校验失败时停止
 4. 开始重装
@@ -54,7 +54,7 @@ curl -fsSL -o dd-windows.sh https://raw.githubusercontent.com/Xrotor-dev/dd-wind
 | 9 | Windows Server 2022 Lite [X64-UEFI-nat.ee] | `nat.ee_Windows_Server_2022_DataCenter_x64_CN_UEFI.vhd.gz` | `nat.ee` |
 | 99 | 自定义镜像 | 输入完整 URL | 由镜像决定 |
 
-脚本不提供镜像下载，镜像需放在自己的下载地址。选择 1～9 后输入镜像目录地址，脚本把文件名拼接在后面：
+镜像需放在自己的下载地址。选择 1～9 后输入镜像目录地址，脚本把文件名拼接在后面：
 
 ```text
 ? 镜像目录地址（例如 https://your-domain.example/folder_name/）: https://your-domain.example/folder_name/
@@ -62,12 +62,12 @@ curl -fsSL -o dd-windows.sh https://raw.githubusercontent.com/Xrotor-dev/dd-wind
 ```
 
 - 地址须以 `http://` 或 `https://` 开头，可以只填域名；末尾的 `/` 自动补齐，文件名中的空格自动转为 `%20`
-- 只检查所选的那个文件能否访问，只需上传要安装的镜像
+- 只需上传要安装的镜像
 - 运行前设置 `IMAGE_PREFIX` 可跳过询问：`IMAGE_PREFIX=https://your-domain.example/folder_name/ bash dd-windows.sh`
 
 ### 启动模式
 
-脚本会显示本机的启动模式（`Legacy` 或 `UEFI`），请选择名称中带有相同标签的镜像。两者不一致时，重装后可能无法启动，脚本会要求再次确认。自定义镜像不做此项检查。
+脚本会显示本机的启动模式（`Legacy` 或 `UEFI`），请选择名称中带有相同标签的镜像。两者不一致时，重装后可能无法启动，脚本会要求再次确认。此检查适用于编号 1～9。
 
 其他标签：`aliyun` 为阿里云专用；`cxthhhhh`、`teddysun`、`nat.ee` 为镜像来源。
 
