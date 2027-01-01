@@ -205,7 +205,7 @@ install_missing() {
     ok "依赖已就绪"
     return 0
   fi
-  info "安装依赖：${missing[*]}（不升级系统）"
+  info "安装依赖：${missing[*]}"
   if [[ "$OS_FAMILY" == rhel ]]; then
     dnf -y --setopt=install_weak_deps=False install "${missing[@]}" </dev/null || die "依赖安装失败（见上方 dnf 输出）。"
   else
